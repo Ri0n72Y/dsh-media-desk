@@ -72,7 +72,7 @@ test('script-first production skips the planning model call and all visual asset
       calls += 1
       assert.match(request.system, /准确概括内容/)
       assert.doesNotMatch(request.system, /分镜师/)
-      return { text: '# Generated script title\\nOne practical lesson, explained clearly.', model: 'test-model' }
+      return { text: '# Generated script title\nOne practical lesson, explained clearly.', model: 'test-model' }
     },
   })
   assert.equal(await producer.start(itemId, { accountId: null, withImages: true }), true)
