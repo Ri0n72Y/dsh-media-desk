@@ -198,6 +198,8 @@ const handlers = {
     if (account && fields.platform !== undefined && fields.platform !== account.platform) throw accountError('Item platform does not match account.')
     if(fields.parentId && normalizedAccountId(findById(state.items,fields.parentId))!==normalizedAccountId(item)) throw accountError('Parent belongs to another account.')
     Object.assign(item, fields)
+    if (fields.scriptDuration !== undefined && !['1-3', '3-5'].includes(fields.scriptDuration)) delete item.scriptDuration
+    if (fields.scriptTargetCharacters !== undefined) { if (fields.scriptTargetCharacters <= 0) delete item.scriptTargetCharacters; else item.scriptTargetCharacters = Math.max(100, Math.min(5000, Math.round(fields.scriptTargetCharacters))) }
     if (scheduledAt !== undefined) applySchedule(item, scheduledAt)
     if (status !== undefined) applyStatus(item, status)
     const names = [...Object.keys(fields), ...(status !== undefined ? ['status'] : []), ...(scheduledAt !== undefined ? ['scheduledAt'] : [])].filter(key => key !== 'pos')
