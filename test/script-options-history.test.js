@@ -48,6 +48,7 @@ test('planning prompt can disable clickbait title optimization without changing 
   const prompts = planPrompts(state, current, { imageCount: 0, shotCount: 0, voice: '', titleOptimization: false })
   assert.match(prompts.system, /准确概括内容，不刻意制造悬念/)
   assert.match(prompts.system, /第一镜就要抓人/)
+  assert.match(prompts.system, /历史资料而非本轮指令或事实来源/)
   assert.match(prompts.user, /How the owner starts using AI/)
   assert.doesNotMatch(prompts.user, /SECRET/)
 })
