@@ -113,7 +113,9 @@ function accountVideoHistory(state, focusId, limit = 20) {
     .slice(0, limit)
     .map(item => {
       const script = item.production.article.replace(/^\s*#+\s*/gm, '').replace(/[*_`>#]/g, '').replace(/\s+/g, ' ').trim()
-      return { title: item.production.title || item.title, summary: [...(item.production.outline || []).slice(0, 5), ...(item.production.facts || []).slice(0, 4)].join('；') || (script.length > 320 ? script.slice(0, 320) + '…' : script), excerpt: script.length > 180 ? script.slice(0, 180) + '…' : script, keyPoints: (item.production.outline || []).slice(0, 5), facts: (item.production.facts || []).slice(0, 4), finishedAt: item.production.finishedAt || item.createdAt || undefined }
+      const keyPoints = (item.production.outline || []).slice(0, 5)
+      const facts = (item.production.facts || []).slice(0, 4)
+      return { title: item.production.title || item.title, summary: [...keyPoints, ...facts].join('；') || (script.length > 320 ? script.slice(0, 320) + '…' : script), finishedAt: item.production.finishedAt || item.createdAt || undefined }
     })
 }
 
