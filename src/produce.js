@@ -369,7 +369,6 @@ export class Producer {
         }
         const { title, article } = splitTitle(markdown, plan.title)
         await this.patch(id, (production) => {
-          production.title = title || plan.title
           production.article = article
           production.aiArticle = article
           production.engine = engine
