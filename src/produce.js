@@ -250,8 +250,9 @@ export class Producer {
       job.format = creationFormat(item, requireAccount(state, job.accountId)?.draftFormat ?? state.draftFormat)
       if (job.format === 'article' && (item.creationFormat || item.articleWorkflow || accountId === undefined)) throw Object.assign(new Error(tr('文章请在正文编辑器中写作或选段修改')), { status: 409 })
       settings = await this.settings.read()
-      // 单次选择优先；没传就按设置里的默认值
-      job.withImages = typeof withImages === 'boolean' ? withImages : settings.generateImages !== false
+      job.scriptOnly = settings.generationMode === 'script'
+      // 脚本优先模式跳过策划与所有视觉资产；完整模式沿用原来的单次选择/全局默认。
+      job.withImages = job.scriptOnly ? false : (typeof withImages === 'boolean' ? withImages : settings.generateImages !== false)
     } catch (err) {
       // 占位后检查失败：把位置还回去，别人还能重试
       if (this.jobs.get(id) === job) this.jobs.delete(id)
@@ -269,7 +270,7 @@ export class Producer {
         // 重新成稿后还存回原来的文件夹，不会每做一次多出一个
         const { savedPath, savedHashes } = target.production ?? {}
         if (target.creationFormat) target.creationFormat = job.format
-        target.production = { generationId: randomUUID(), status: 'running', stage: 'brief', withImages: draw, startedAt: stamp, format: job.format, ...(mentions.length ? { mentions } : {}), title: target.title, article: '', cover: null, images: [], shots: [], ...(savedPath ? { savedPath, savedHashes } : {}) }
+        target.production = { generationId: randomUUID(), status: 'running', stage: 'brief', withImages: draw, generationMode: job.scriptOnly ? 'script' : 'full', scriptDuration: target.scriptDuration || '3-5', scriptTargetCharacters: target.scriptTargetCharacters || null, startedAt: stamp, format: job.format, ...(mentions.length ? { mentions } : {}), title: target.title, article: '', cover: null, images: [], shots: [], ...(savedPath ? { savedPath, savedHashes } : {}) }
         return draft
       }, { undoable: false })
     } catch (err) {
@@ -313,17 +314,21 @@ export class Producer {
       const backup = normalizePlan(fallbackPlan(item, '', settings), settings, item.title)
 
       let plan
-      try {
-        const prompts = planPrompts(snapshot, item, settings, { context: job.context })
-        const { text } = await this.callText({ ...prompts, maxTokens: 3000, light: true, signal: AbortSignal.any([signal, AbortSignal.timeout(TEXT_TIMEOUT_MS)]), onText: (delta) => { job.planText += delta } })
-        plan = normalizePlan(extractJson(text), settings, item.title)
-      } catch (err) {
-        if (signal.aborted) throw err
-        plan = backup
+      if (job.scriptOnly) {
+        plan = { title: item.title, coverText: '', facts: [], outline: [], cover: '', characters: '', images: [], shots: [] }
+      } else {
+        try {
+          const prompts = planPrompts(snapshot, item, settings, { context: job.context })
+          const { text } = await this.callText({ ...prompts, maxTokens: 3000, light: true, signal: AbortSignal.any([signal, AbortSignal.timeout(TEXT_TIMEOUT_MS)]), onText: (delta) => { job.planText += delta } })
+          plan = normalizePlan(extractJson(text), settings, item.title)
+        } catch (err) {
+          if (signal.aborted) throw err
+          plan = backup
+        }
       }
       // 模型漏掉配图或分镜时用模板补上，流水线不能因此少一块
-      if (plan.images.length < settings.imageCount) plan.images = [...plan.images, ...backup.images.slice(plan.images.length)]
-      if (plan.shots.length < settings.shotCount) plan.shots = [...plan.shots, ...backup.shots.slice(plan.shots.length).map((row, i) => ({ ...row, no: plan.shots.length + i + 1 }))]
+      if (!job.scriptOnly && plan.images.length < settings.imageCount) plan.images = [...plan.images, ...backup.images.slice(plan.images.length)]
+      if (!job.scriptOnly && plan.shots.length < settings.shotCount) plan.shots = [...plan.shots, ...backup.shots.slice(plan.shots.length).map((row, i) => ({ ...row, no: plan.shots.length + i + 1 }))]
 
       const configured = this.ready(settings)
       const draw = job.withImages !== false
@@ -351,7 +356,7 @@ export class Producer {
         let notice = null
         let markdown = ''
         try {
-          const prompts = articlePrompts(snapshot, item, settings.voice, plan, { context: job.context })
+          const prompts = articlePrompts(snapshot, item, settings.voice, plan, { context: job.context, titleOptimization: settings.titleOptimization !== false })
           const result = await this.callText({ ...prompts, maxTokens: 6000, signal: AbortSignal.any([signal, AbortSignal.timeout(TEXT_TIMEOUT_MS)]), onText: (delta) => { job.text += delta } })
           markdown = result.text
           engine = result.model
