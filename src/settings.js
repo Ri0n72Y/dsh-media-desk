@@ -10,6 +10,9 @@ const DEFAULTS = {
   voice: '',
   exportDir: '',
   generateImages: true,
+  // 保持旧行为为默认值；用户可关闭标题钩子优化，或切换到脚本优先生成。
+  titleOptimization: true,
+  generationMode: 'full',
   imageCount: 2,
   shotCount: 6,
   language: 'auto',
@@ -125,6 +128,8 @@ export class Settings {
     if (typeof patch.voice === 'string') next.voice = patch.voice.slice(0, 8000)
     if (typeof patch.exportDir === 'string') next.exportDir = patch.exportDir.trim().slice(0, 500)
     if (typeof patch.generateImages === 'boolean') next.generateImages = patch.generateImages
+    if (typeof patch.titleOptimization === 'boolean') next.titleOptimization = patch.titleOptimization
+    if (['full', 'script'].includes(patch.generationMode)) next.generationMode = patch.generationMode
     if (patch.imageCount !== undefined) next.imageCount = clamp(patch.imageCount, 0, 4, current.imageCount)
     if (['auto', 'zh', 'en'].includes(patch.language)) next.language = patch.language
     if (patch.shotCount !== undefined) next.shotCount = clamp(patch.shotCount, 0, 12, current.shotCount)
