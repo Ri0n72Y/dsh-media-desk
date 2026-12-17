@@ -173,7 +173,7 @@ function IdeaCard({ item, live, settings, manage, article }) {
           </label>
           <label className="md-field">
             <span>{t('目标字数（可选）')}</span>
-            <input key={item.id} type="number" min="100" max="5000" step="10" defaultValue={item.scriptTargetCharacters || ''} placeholder={item.scriptDuration === '1-3' ? '300–900' : '800–1500'} onBlur={e => {
+            <input key={item.id} type="number" min="100" max="5000" step="10" defaultValue={item.scriptTargetCharacters || ''} placeholder={item.scriptDuration === '1-3' ? '200–900' : '800–1500'} onBlur={e => {
               const raw = e.target.value.trim()
               const value = raw ? Number(raw) : 0
               if (!Number.isFinite(value)) return
