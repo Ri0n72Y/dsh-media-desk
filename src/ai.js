@@ -104,6 +104,19 @@ export function extractJson(text) {
   return JSON.parse(body.slice(start, end + 1))
 }
 
+function accountVideoHistory(state, focusId, limit = 20) {
+  // Callers pass an account-scoped state, so this index cannot cross account boundaries.
+  return state.items
+    .filter(item => item.id !== focusId && item.production?.status === 'done'
+      && item.production?.format !== 'article' && typeof item.production?.article === 'string' && item.production.article.trim())
+    .sort((a, b) => Date.parse(b.production?.finishedAt || b.createdAt || 0) - Date.parse(a.production?.finishedAt || a.createdAt || 0))
+    .slice(0, limit)
+    .map(item => {
+      const script = item.production.article.replace(/^\s*#+\s*/gm, '').replace(/[*_`>#]/g, '').replace(/\s+/g, ' ').trim()
+      return { title: item.production.title || item.title, summary: script.length > 320 ? script.slice(0, 320) + '…' : script, keyPoints: (item.production.outline || []).slice(0, 5), facts: (item.production.facts || []).slice(0, 4), finishedAt: item.production.finishedAt || item.createdAt || undefined }
+    })
+}
+
 function compactState(state, focusId) {
   const items = [...state.items]
     .sort((a, b) => (a.id === focusId ? -1 : b.id === focusId ? 1 : Date.parse(b.createdAt) - Date.parse(a.createdAt)))
@@ -116,6 +129,7 @@ function compactState(state, focusId) {
   return {
     items,
     account: state.account ? { positioning: state.account.positioning, audience: state.account.audience } : undefined,
+    historyVideoIndex: accountVideoHistory(state, focusId, 20),
     skills: state.skills.map(s => ({ id: s.id, name: s.name, rule: s.rule, status: s.status })),
     styles: (state.styles ?? []).map(s => ({ id: s.id, name: s.name, category: s.category ?? undefined })),
     activeStyleId: state.activeStyleId ?? undefined,
