@@ -367,8 +367,9 @@ export class Producer {
           job.text = markdown
           notice = tr('没有连上文字模型，先给你一份结构草稿。可以到 DeepSeek Harness 设置里检查模型。')
         }
-        const { article } = splitTitle(markdown, plan.title)
+        const { title, article } = splitTitle(markdown, plan.title)
         await this.patch(id, (production) => {
+          production.title = title || plan.title
           production.article = article
           production.aiArticle = article
           production.engine = engine
