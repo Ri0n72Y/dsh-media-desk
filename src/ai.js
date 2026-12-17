@@ -269,7 +269,7 @@ function formatBrief(format, item = {}) {
   }
   return {
     role: '你是这位创作者本人，要出镜把一句灵感讲成一条视频。写出完整的口播脚本，用 Markdown，念出来要顺口。',
-    layout: `结构是抓人的开场、3 到 5 个「## 小标题」的段落和结尾，${item.scriptTargetCharacters ? `目标约 ${item.scriptTargetCharacters} 个中文字，尽量控制在目标字数上下 10% 以内。` : item.scriptDuration === '1-3' ? `${byLang('约 300 到 900 字', '180 到 500 个英文单词')}，目标时长 1 到 3 分钟。` : `${byLang('800 到 1500 字', '450 到 800 个英文单词')}，目标时长 3 到 5 分钟。`}
+    layout: `结构是抓人的开场、3 到 5 个「## 小标题」的段落和结尾，${item.scriptTargetCharacters ? `目标约 ${item.scriptTargetCharacters} 个中文字，尽量控制在目标字数上下 10% 以内。` : item.scriptDuration === '1-3' ? `${byLang('约 200 到 900 字', '180 到 500 个英文单词')}，目标时长 1 到 3 分钟。` : `${byLang('800 到 1500 字', '450 到 800 个英文单词')}，目标时长 3 到 5 分钟。`}
 排版按口播来：一句话占一行，在换气的地方断句，一行通常${byLang('不超过 25 个字', '不超过 15 个英文单词')}；讲完一层意思空一行，另起一段，一段 2 到 6 行。不要把几句话挤在同一行。不要为了凑字数重复观点。`,
   }
 }
