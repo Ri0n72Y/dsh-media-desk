@@ -162,6 +162,26 @@ function IdeaCard({ item, live, settings, manage, article }) {
           </select>
         </label>
       ) : null}
+      {canStart && format === 'script' ? (
+        <div className="md-field-row">
+          <label className="md-field">
+            <span>{t('口播时长')}</span>
+            <select aria-label={t('口播时长')} value={item.scriptDuration || '3-5'} onChange={e => dispatchOps([{ op: 'update_item', id: item.id, scriptDuration: e.target.value }], { silent: true, accountId: item.accountId ?? null })}>
+              <option value="1-3">{t('1–3 分钟')}</option>
+              <option value="3-5">{t('3–5 分钟（默认）')}</option>
+            </select>
+          </label>
+          <label className="md-field">
+            <span>{t('目标字数（可选）')}</span>
+            <input key={item.id} type="number" min="100" max="5000" step="10" defaultValue={item.scriptTargetCharacters || ''} placeholder={item.scriptDuration === '1-3' ? '300–900' : '800–1500'} onBlur={e => {
+              const raw = e.target.value.trim()
+              const value = raw ? Number(raw) : 0
+              if (!Number.isFinite(value)) return
+              dispatchOps([{ op: 'update_item', id: item.id, scriptTargetCharacters: value }], { silent: true, accountId: item.accountId ?? null })
+            }} />
+          </label>
+        </div>
+      ) : null}
       {canStart ? (
         <div className="md-go-row">
           <button type="button" className="md-go" onClick={() => runProduce(item.id, { withImages })}>{t('一键成稿')}</button>
