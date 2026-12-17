@@ -38,7 +38,7 @@ export function SettingsDialog() {
   React.useEffect(() => {
     if (!open || !settings) return
     const { image } = settings
-    setForm({ automation: settings.automation ?? 'off', timeoutSeconds: image.timeoutSeconds ?? 300, concurrency: image.concurrency ?? 3, source: image.source ?? 'http', protocol: image.protocol ?? 'openai', language: settings.language ?? 'auto', baseUrl: image.baseUrl, model: image.model, apiKey: '', size: image.size, quality: image.quality, toolSize: image.toolSize ?? '1536x1024', toolQuality: image.toolQuality ?? '', extra: image.extra, exportDir: settings.exportDir ?? '', generateImages: settings.generateImages !== false, imageCount: settings.imageCount, shotCount: settings.shotCount })
+    setForm({ automation: settings.automation ?? 'off', timeoutSeconds: image.timeoutSeconds ?? 300, concurrency: image.concurrency ?? 3, source: image.source ?? 'http', protocol: image.protocol ?? 'openai', language: settings.language ?? 'auto', baseUrl: image.baseUrl, model: image.model, apiKey: '', size: image.size, quality: image.quality, toolSize: image.toolSize ?? '1536x1024', toolQuality: image.toolQuality ?? '', extra: image.extra, exportDir: settings.exportDir ?? '', generateImages: settings.generateImages !== false, titleOptimization: settings.titleOptimization !== false, generationMode: settings.generationMode ?? 'full', imageCount: settings.imageCount, shotCount: settings.shotCount })
     setSample(null)
   }, [open, settings])
   if (!open || !form) return null
@@ -47,7 +47,7 @@ export function SettingsDialog() {
   const payload = () => ({
     language: form.language,
     image: { timeoutSeconds: Number(form.timeoutSeconds), concurrency: Number(form.concurrency), source: form.source, protocol: form.protocol, baseUrl: form.baseUrl, model: form.model, apiKey: form.apiKey, size: form.size, quality: form.quality, toolSize: form.toolSize, toolQuality: form.toolQuality, extra: form.extra },
-    exportDir: form.exportDir, generateImages: form.generateImages, imageCount: Number(form.imageCount), shotCount: Number(form.shotCount),
+    exportDir: form.exportDir, generateImages: form.generateImages, titleOptimization: form.titleOptimization, generationMode: form.generationMode, imageCount: Number(form.imageCount), shotCount: Number(form.shotCount),
   })
   const activePreset = PRESETS.find(p => p.baseUrl && p.baseUrl === form.baseUrl && (p.protocol ?? 'openai') === form.protocol)?.id ?? (form.baseUrl ? 'custom' : null)
   return (
@@ -115,6 +115,24 @@ export function SettingsDialog() {
             ))}
           </div>
           <small>{t('每次成稿前还可以单独改。')}</small>
+        </div>
+        <div className="md-field">
+          <span>{t('标题风格')}</span>
+          <div className="md-presets" role="radiogroup" aria-label={t('标题风格')}>
+            {[[true, '吸引力优化'], [false, '平实准确']].map(([value, label]) => (
+              <button type="button" key={String(value)} role="radio" aria-checked={form.titleOptimization === value} className={form.titleOptimization === value ? 'is-on' : ''} onClick={() => set('titleOptimization', value)}>{t(label)}</button>
+            ))}
+          </div>
+          <small>{t('关闭后标题仍会生成，但只准确概括内容，不刻意制造悬念、焦虑或冲突。')}</small>
+        </div>
+        <div className="md-field">
+          <span>{t('成稿模式')}</span>
+          <div className="md-presets" role="radiogroup" aria-label={t('成稿模式')}>
+            { [['full', '完整策划'], ['script', '脚本优先']].map(([value, label]) => (
+              <button type="button" key={value} role="radio" aria-checked={form.generationMode === value} className={form.generationMode === value ? 'is-on' : ''} onClick={() => set('generationMode', value)}>{t(label)}</button>
+            ))}
+          </div>
+          <small>{t('脚本优先只生成标题和口播脚本，跳过 AI 策划、封面、配图和分镜。')}</small>
         </div>
         <div className="md-field-row">
           <label className="md-field"><span>{t('配图数量')}</span><input type="number" min="0" max="4" value={form.imageCount} onChange={e => set('imageCount', e.target.value)} /></label>
