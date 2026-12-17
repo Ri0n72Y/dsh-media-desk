@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { articlePrompts, planPrompts } from '../src/ai.js'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { Store } from '../src/store.js'
+import { applyOps } from '../src/ops.js'
+import { Producer } from '../src/produce.js'
 
 function stateFixture() {
   const account = { id: 'account-a', positioning: 'Practical AI for small manufacturers', audience: 'Business owners' }
@@ -44,4 +50,42 @@ test('planning prompt can disable clickbait title optimization without changing 
   assert.match(prompts.system, /第一镜就要抓人/)
   assert.match(prompts.user, /How the owner starts using AI/)
   assert.doesNotMatch(prompts.user, /SECRET/)
+})
+
+test('script-first production skips the planning model call and all visual assets', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'md-script-first-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const store = new Store(root)
+  let itemId
+  await store.mutate('setup', state => {
+    const result = applyOps(state, [{ op: 'add_item', kind: 'video', title: 'A short talking-head video', body: 'Explain one practical lesson.' }])
+    itemId = result.receipts[0].target
+    return state
+  })
+  let calls = 0
+  const settings = {
+    read: async () => ({ generationMode: 'script', titleOptimization: false, generateImages: true, imageCount: 2, shotCount: 6, voice: '', image: {} }),
+  }
+  const producer = new Producer({
+    store, settings, ready: () => false,
+    callText: async request => {
+      calls += 1
+      assert.match(request.system, /准确概括内容/)
+      assert.doesNotMatch(request.system, /分镜师/)
+      return { text: '# A short talking-head video\\nOne practical lesson, explained clearly.', model: 'test-model' }
+    },
+  })
+  assert.equal(await producer.start(itemId, { accountId: null, withImages: true }), true)
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    const current = (await store.read()).items.find(row => row.id === itemId)
+    if (current?.production?.status === 'done' || current?.production?.status === 'failed') break
+    await new Promise(resolve => setTimeout(resolve, 5))
+  }
+  const item = (await store.read()).items.find(row => row.id === itemId)
+  assert.equal(item.production.status, 'done')
+  assert.equal(item.production.generationMode, 'script')
+  assert.equal(item.production.withImages, false)
+  assert.deepEqual(item.production.images, [])
+  assert.deepEqual(item.production.shots, [])
+  assert.equal(calls, 1)
 })
