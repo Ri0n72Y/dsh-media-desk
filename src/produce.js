@@ -369,6 +369,7 @@ export class Producer {
         }
         const { title, article } = splitTitle(markdown, plan.title)
         await this.patch(id, (production) => {
+          if (job.scriptOnly && title) production.title = title
           production.article = article
           production.aiArticle = article
           production.engine = engine
