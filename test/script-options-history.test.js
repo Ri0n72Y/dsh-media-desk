@@ -72,7 +72,7 @@ test('script-first production skips the planning model call and all visual asset
       calls += 1
       assert.match(request.system, /准确概括内容/)
       assert.doesNotMatch(request.system, /分镜师/)
-      return { text: '# A short talking-head video\\nOne practical lesson, explained clearly.', model: 'test-model' }
+      return { text: '# Generated script title\\nOne practical lesson, explained clearly.', model: 'test-model' }
     },
   })
   assert.equal(await producer.start(itemId, { accountId: null, withImages: true }), true)
@@ -84,6 +84,7 @@ test('script-first production skips the planning model call and all visual asset
   const item = (await store.read()).items.find(row => row.id === itemId)
   assert.equal(item.production.status, 'done')
   assert.equal(item.production.generationMode, 'script')
+  assert.equal(item.production.title, 'Generated script title')
   assert.equal(item.production.withImages, false)
   assert.deepEqual(item.production.images, [])
   assert.deepEqual(item.production.shots, [])
