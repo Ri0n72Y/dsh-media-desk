@@ -1,5 +1,10 @@
 // 英文词典（studio）。key 是中文原文，value 是英文。
 export const STUDIO = {
+  '口播时长': 'Spoken script duration',
+  '1–3 分钟': '1–3 minutes',
+  '3–5 分钟（默认）': '3–5 minutes (default)',
+  '目标字数（可选）': 'Target character count (optional)',
+  '脚本优先模式：跳过 AI 策划、封面、配图和分镜。': 'Script-first mode: skips AI planning, cover, illustrations and storyboard.',
   '删除内容': 'Delete content',
   '删除内容：{title}': 'Delete content: {title}',
   '内容正在生成，完成后才能删除': 'Content is being generated. Wait until it finishes before deleting.',

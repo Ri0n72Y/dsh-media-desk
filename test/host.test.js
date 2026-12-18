@@ -1339,7 +1339,7 @@ test('英文词典：新加的界面文字都有译文', async () => {
   const client = new Set([...Object.keys(ACCOUNTS), ...Object.keys(CORE), ...Object.keys(PAGES), ...Object.keys(STUDIO)])
   // 界面上成句的中文，至少要能查到译文（纯符号和单字标签放行）
   const missing = []
-  for (const file of ['client/index.jsx', 'client/chat.jsx', 'client/canvas.jsx', 'client/content.jsx', 'client/schedule.jsx', 'client/insights.jsx', 'client/style.jsx', 'client/studio.jsx', 'client/ui.jsx']) {
+  for (const file of ['client/index.jsx', 'client/chat.jsx', 'client/canvas.jsx', 'client/content.jsx', 'client/schedule.jsx', 'client/insights.jsx', 'client/style.jsx', 'client/studio.jsx', 'client/settings.jsx', 'client/ui.jsx']) {
     const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
     // 多行文案在源码里是真实换行，对照表里写的是 \n 转义，比较前先统一
     for (const raw of source.matchAll(/\bt\('([^']{2,})'/g)) {

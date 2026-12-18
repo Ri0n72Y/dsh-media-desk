@@ -253,6 +253,12 @@ export function closeItem() {
 export async function runProduce(id, options = {}) {
   const { accountId = snapshot.state.items.find(i => i.id === id)?.accountId, withImages, mentions } = typeof options === 'string' || options === null ? { accountId: options } : options
   try {
+    // Clicking Produce can blur the target input and start a save in the same event.
+    const origin = originNow()
+    while (creativeQueues.has(id)) {
+      const saved = await creativeQueues.get(id)
+      if (!saved || saved.errors?.length || !sameOrigin(origin)) return false
+    }
     const data = await request('produce', { id, accountId, ...(Array.isArray(mentions) ? { mentions } : {}), ...(typeof withImages === 'boolean' ? { withImages } : {}) })
     setDesk({ state: data.state })
     return data.started

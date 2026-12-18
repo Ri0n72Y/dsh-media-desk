@@ -22,6 +22,7 @@ export function statusLabel(status) {
 const ITEM_FIELDS = {
   accountId: 'id', title: 'text', body: 'text', subIdeas: 'text', kind: 'kind', url: 'url', source: 'text', tags: 'list', status: 'status', angleId: 'id',
   personaIds: 'list', parentId: 'id', rel: 'text', scheduledAt: 'date', platform: 'platform', pinned: 'bool', media: 'media', pos: 'pos', score: 'num',
+  scriptDuration: 'text', scriptTargetCharacters: 'num',
 }
 const PERSON_FIELDS = { name: 'text', role: 'text', note: 'text', traits: 'list', tone: 'num' }
 const ANGLE_FIELDS = { name: 'text', hook: 'text', prompt: 'text' }
@@ -149,6 +150,8 @@ const handlers = {
       id: newId('it'), accountId: null, kind: 'note', title: '', body: '', tags: [], status: 'idea', personaIds: [], createdAt: now, drafts: {}, ...fields,
     }
     if (['article', 'script'].includes(op.creationFormat)) item.creationFormat = op.creationFormat
+    if (item.scriptDuration && !['1-3', '3-5'].includes(item.scriptDuration)) delete item.scriptDuration
+    if (item.scriptTargetCharacters !== undefined) { if (item.scriptTargetCharacters <= 0) delete item.scriptTargetCharacters; else item.scriptTargetCharacters = Math.max(100, Math.min(5000, Math.round(item.scriptTargetCharacters))) }
     if (op.accountId === undefined && item.parentId) item.accountId = normalizedAccountId(findById(state.items, item.parentId))
     if(item.parentId && normalizedAccountId(findById(state.items,item.parentId))!==normalizedAccountId(item)) throw accountError('Parent belongs to another account.')
     const account = requireAccount(state,item.accountId)
@@ -195,6 +198,8 @@ const handlers = {
     if (account && fields.platform !== undefined && fields.platform !== account.platform) throw accountError('Item platform does not match account.')
     if(fields.parentId && normalizedAccountId(findById(state.items,fields.parentId))!==normalizedAccountId(item)) throw accountError('Parent belongs to another account.')
     Object.assign(item, fields)
+    if (fields.scriptDuration !== undefined && !['1-3', '3-5'].includes(fields.scriptDuration)) delete item.scriptDuration
+    if (fields.scriptTargetCharacters !== undefined) { if (fields.scriptTargetCharacters <= 0) delete item.scriptTargetCharacters; else item.scriptTargetCharacters = Math.max(100, Math.min(5000, Math.round(fields.scriptTargetCharacters))) }
     if (scheduledAt !== undefined) applySchedule(item, scheduledAt)
     if (status !== undefined) applyStatus(item, status)
     const names = [...Object.keys(fields), ...(status !== undefined ? ['status'] : []), ...(scheduledAt !== undefined ? ['scheduledAt'] : [])].filter(key => key !== 'pos')

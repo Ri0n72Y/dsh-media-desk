@@ -163,18 +163,38 @@ function IdeaCard({ item, live, settings, manage, article }) {
         </label>
       ) : null}
       {canStart ? (
+        <div className="md-field-row">
+          <label className="md-field">
+            <span>{t('口播时长')}</span>
+            <select aria-label={t('口播时长')} value={item.scriptDuration || '3-5'} onChange={e => dispatchOps([{ op: 'update_item', id: item.id, scriptDuration: e.target.value }], { silent: true, accountId: item.accountId ?? null })}>
+              <option value="1-3">{t('1–3 分钟')}</option>
+              <option value="3-5">{t('3–5 分钟（默认）')}</option>
+            </select>
+          </label>
+          <label className="md-field">
+            <span>{t('目标字数（可选）')}</span>
+            <input key={item.id} type="number" min="100" max="5000" step="10" defaultValue={item.scriptTargetCharacters || ''} placeholder={item.scriptDuration === '1-3' ? '200–900' : '800–1500'} onBlur={e => {
+              const raw = e.target.value.trim()
+              const value = raw ? Number(raw) : 0
+              if (!Number.isFinite(value)) return
+              dispatchOps([{ op: 'update_item', id: item.id, scriptTargetCharacters: value }], { silent: true, accountId: item.accountId ?? null })
+            }} />
+          </label>
+        </div>
+      ) : null}
+      {canStart ? (
         <div className="md-go-row">
           <button type="button" className="md-go" onClick={() => runProduce(item.id, { withImages })}>{t('一键成稿')}</button>
-          <label className="md-go-option">
+          {settings?.generationMode !== 'script' ? <label className="md-go-option">
             <input type="checkbox" checked={withImages} onChange={e => setDraw(e.target.checked)} />
             {t('生成图片')}
-          </label>
+          </label> : null}
         </div>
       ) : null}
       {running ? <ProgressCard production={{ ...production, id: item.id }} live={live} settings={settings} /> : null}
       {production?.status === 'failed' ? <p className="md-idea-hint is-error">{production.error}</p> : null}
-      {canStart && !withImages ? <p className="md-idea-hint">{t('这次只出文字版，之后仍可以单张补画。')}</p> : null}
-      {canStart && withImages && !settings?.imageReady ? <p className="md-idea-hint">{t('接入生图模型后，封面和分镜也会画好。')}<button type="button" onClick={() => setDesk({ settingsOpen: true })}>{t('去接入')}</button></p> : null}
+      {canStart && settings?.generationMode === 'script' ? <p className="md-idea-hint">{t('脚本优先模式：跳过 AI 策划、封面、配图和分镜。')}</p> : canStart && !withImages ? <p className="md-idea-hint">{t('这次只出文字版，之后仍可以单张补画。')}</p> : null}
+      {canStart && settings?.generationMode !== 'script' && withImages && !settings?.imageReady ? <p className="md-idea-hint">{t('接入生图模型后，封面和分镜也会画好。')}<button type="button" onClick={() => setDesk({ settingsOpen: true })}>{t('去接入')}</button></p> : null}
       {production?.notice ? <p className="md-idea-hint">{production.notice}</p> : null}
     </div>
   )
