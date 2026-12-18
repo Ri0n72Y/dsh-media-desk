@@ -334,3 +334,32 @@ test('the GUI export handler does not block typing or apply an older export stat
   tree=render();tree=render();assert.equal(api.getDesk().state.items[0].production.title,'LATEST');assert.equal(tree.props.value,'LATEST')
   const version=api.runVersionOperation('work',{op:'save_version'});await tick();assert.equal(reads,1);assert.equal(writes.length,2);writes[1].resolve({ok:true,json:async()=>({state:latest,receipts:[{}],errors:[]})});await version
 })
+
+test('video card saves the target before production and hides script controls in article mode', async () => {
+  const h = hookHarness(), requests = []
+  let finishWrite
+  const { api, state } = await client((url, options) => {
+    requests.push({ url, body: JSON.parse(options.body) })
+    if (url.endsWith('ops')) return new Promise(resolve => { finishWrite = resolve })
+    return { ok: true, json: async () => ({ state, started: true }) }
+  }, h.hooks)
+  const studio = h.render('studio', api.Studio, {}, false)
+  const idea = elements(studio).find(e => e.type?.name === 'ChatPanel').props.top
+  const item = { ...idea.props.item, production: null }
+  const render = article => elements(h.render('idea', idea.type, {
+    ...idea.props, item, article, settings: { generationMode: 'script' },
+  }))
+  const card = render(false)
+  assert.equal(card.find(e => e.props['aria-label'] === '口播时长').props.value, '3-5')
+  assert.ok(!card.some(e => e.props.className === 'md-go-option'))
+  const target = card.find(e => e.props.type === 'number')
+  target.props.onBlur({ target: { value: '260' } })
+  const started = card.find(e => e.props.className === 'md-go').props.onClick()
+  assert.equal(requests.length, 1)
+  assert.equal(requests[0].body.ops[0].scriptTargetCharacters, 260)
+  finishWrite({ ok: true, json: async () => ({ state, errors: [] }) })
+  await started
+  assert.equal(requests.length, 2)
+  assert.ok(requests[1].url.endsWith('produce'))
+  assert.ok(!render(true).some(e => e.props['aria-label'] === '口播时长'))
+})

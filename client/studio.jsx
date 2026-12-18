@@ -162,7 +162,7 @@ function IdeaCard({ item, live, settings, manage, article }) {
           </select>
         </label>
       ) : null}
-      {canStart && format === 'script' ? (
+      {canStart ? (
         <div className="md-field-row">
           <label className="md-field">
             <span>{t('口播时长')}</span>
